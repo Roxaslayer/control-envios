@@ -1,0 +1,15 @@
+# Datos de la oficina: nunca van al repositorio
+datos/
+*.db
+*.db-wal
+*.db-shm
+*.log
+
+# Lo que se genera al armar
+__pycache__/
+*.pyc
+_actualizacion/
+*.viejo
+dist/
+*.zip
+*.sha256

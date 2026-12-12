@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#076a70">
+  <title>Control de envíos</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icono-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/theme.js"></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <!-- Acceso con PIN -->
+  <section class="gate" id="gate" hidden>
+    <form class="gate-card" id="gate-form" autocomplete="off">
+      <div class="brand brand-lg">
+        <span class="wordmark" aria-label="Next Cargo"><span>Next</span><span>Cargo</span></span>
+        <span class="brand-sep" aria-hidden="true"></span>
+        <span>Control de envíos</span>
+      </div>
+      <p class="gate-office" id="gate-office"></p>
+      <div id="gate-setup" hidden>
+        <p class="gate-lead">Primera vez en esta PC. Crea el PIN que usará la oficina para entrar desde la computadora y los teléfonos.</p>
+        <label class="field">
+          <span>Nombre de la oficina</span>
+          <input id="setup-oficina" maxlength="60" placeholder="Agencia Los Teques">
+        </label>
+        <label class="field">
+          <span>PIN nuevo</span>
+          <input id="setup-pin" type="password" inputmode="numeric" minlength="4" maxlength="32">
+        </label>
+        <label class="field">
+          <span>Repite el PIN</span>
+          <input id="setup-pin2" type="password" inputmode="numeric" minlength="4" maxlength="32">
+        </label>
+      </div>
+      <div id="gate-login" hidden>
+        <label class="field">
+          <span>PIN de la oficina</span>
+          <input id="login-pin" type="password" inputmode="numeric" maxlength="32" autocomplete="current-password">
+        </label>
+      </div>
+      <p class="form-error" id="gate-error" role="alert"></p>
+      <button class="btn btn-primary btn-block" type="submit" id="gate-submit">Entrar</button>
+      <nav class="gate-links"><a href="/privacidad">Privacidad</a><a href="/condiciones">Condiciones de uso</a></nav>
+    </form>
+  </section>
+
+  <!-- Aplicación -->
+  <div class="app" id="app" hidden>
+    <header class="top">
+      <div class="brand">
+        <span class="wordmark" aria-label="Next Cargo"><span>Next</span><span>Cargo</span></span>
+        <span class="brand-sep" aria-hidden="true"></span>
+        <span>Control de envíos</span>
+        <span class="office" id="office-name"></span>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-ghost" type="button" id="btn-telefono">Teléfonos</button>
+        <button class="btn btn-ghost" type="button" id="btn-empresas">Empresas</button>
+        <button class="btn btn-ghost" type="button" id="btn-ajustes">Ajustes</button>
+        <button class="btn btn-ghost btn-icon" type="button" id="btn-theme" aria-label="Cambiar tema claro u oscuro">
+          <svg class="i-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.5"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.3 4.3l1.4 1.4M14.3 14.3l1.4 1.4M4.3 15.7l1.4-1.4M14.3 5.7l1.4-1.4"/></svg>
+          <svg class="i-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 12.5A6.5 6.5 0 0 1 7.5 4.5a6.5 6.5 0 1 0 8 8Z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Empresas"></nav>
+
+    <main class="main">
+      <div class="update-bar" id="update-bar" role="status" hidden>
+        <span id="update-bar-text"></span>
+        <button class="btn" type="button" id="btn-update-bar">Ver y actualizar</button>
+      </div>
+      <section class="stats" id="stats" aria-label="Resumen"></section>
+
+      <section class="toolbar">
+        <label class="search">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13 13 4 4"/></svg>
+          <input type="search" id="q" placeholder="Buscar nombre, cédula, celular o guía" autocomplete="off">
+        </label>
+        <div class="seg" role="radiogroup" aria-label="Tipo" id="f-tipo">
+          <button type="button" role="radio" data-v="" aria-checked="true">Todos</button>
+          <button type="button" role="radio" data-v="salida" aria-checked="false">Salen</button>
+          <button type="button" role="radio" data-v="entrada" aria-checked="false">Llegan</button>
+        </div>
+        <select id="f-estado" aria-label="Estado">
+          <option value="">Todos los estados</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="enviado">Enviado</option>
+          <option value="en_oficina">Por retirar</option>
+          <option value="entregado">Entregado</option>
+          <option value="devuelto">Devuelto</option>
+        </select>
+        <label class="check">
+          <input type="checkbox" id="f-cobrar">
+          <span>Solo por cobrar</span>
+        </label>
+        <div class="toolbar-end">
+          <button class="btn" type="button" id="btn-print">Imprimir / PDF</button>
+          <button class="btn" type="button" id="btn-export">Exportar a Excel</button>
+          <button class="btn btn-primary" type="button" id="btn-nuevo">Nuevo envío</button>
+        </div>
+      </section>
+
+      <section class="list" id="list" aria-live="polite"></section>
+    </main>
+
+    <footer class="foot">
+      <span>Los datos se guardan en esta computadora</span>
+      <a href="/privacidad">Privacidad</a>
+      <a href="/condiciones">Condiciones de uso</a>
+      <button class="link" type="button" id="btn-salir">Cerrar sesión</button>
+      <span class="muted mono" id="version"></span>
+    </footer>
+  </div>
+
+  <!-- Hoja del envío -->
+  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+    <form id="envio-form" class="sheet-form" autocomplete="off" novalidate>
+      <header class="sheet-head">
+        <div>
+          <p class="sheet-kicker" id="sheet-kicker"></p>
+          <h2 id="sheet-title">Nuevo envío</h2>
+        </div>
+        <span class="stamp" id="sheet-stamp" hidden></span>
+        <button class="btn btn-ghost btn-icon" type="button" data-close aria-label="Cerrar">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+        </button>
+      </header>
+
+      <div class="sheet-body">
+        <fieldset class="block">
+          <legend>Envío</legend>
+          <div class="seg seg-wide" role="radiogroup" aria-label="Tipo de envío" id="e-tipo">
+            <button type="button" role="radio" data-v="salida" aria-checked="true">Sale de esta oficina</button>
+            <button type="button" role="radio" data-v="entrada" aria-checked="false">Llega a esta oficina</button>
+          </div>
+          <div class="grid">
+            <label class="field"><span>Fecha</span><input type="date" name="fecha" required></label>
+            <label class="field"><span>N.º de guía</span><input name="guia" maxlength="40" class="mono"></label>
+            <label class="field"><span>Estado</span>
+              <select name="estado">
+                <option value="pendiente">Pendiente</option>
+                <option value="enviado">Enviado</option>
+                <option value="en_oficina">Por retirar</option>
+                <option value="entregado">Entregado</option>
+                <option value="devuelto">Devuelto</option>
+              </select>
+            </label>
+            <label class="field"><span>Moneda</span>
+              <select name="moneda">
+                <option value="USD">Dólares ($)</option>
+                <option value="Bs">Bolívares (Bs)</option>
+              </select>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="block">
+          <legend>Remitente</legend>
+          <div class="grid">
+            <label class="field"><span>Cédula</span><input name="rem_cedula" maxlength="20" data-cedula="rem" placeholder="V-12345678"></label>
+            <label class="field"><span>Celular</span><input name="rem_cel" maxlength="20" inputmode="tel" placeholder="0414-1234567"></label>
+            <label class="field"><span>Nombre</span><input name="rem_nombre" maxlength="60"></label>
+            <label class="field"><span>Apellido</span><input name="rem_apellido" maxlength="60"></label>
+            <label class="field span-2"><span>Destino</span><input name="destino" maxlength="80" placeholder="Ciudad, estado o agencia"></label>
+            <label class="field span-2"><span>Especificaciones del paquete</span><textarea name="rem_paquete" maxlength="300" rows="2" placeholder="Contenido, bultos, peso, medidas"></textarea></label>
+            <label class="field"><span>Monto total a cancelar</span><input name="monto_total" inputmode="decimal" class="mono num" placeholder="0,00"></label>
+            <label class="switch">
+              <input type="checkbox" name="cobro_destino">
+              <span class="switch-track" aria-hidden="true"></span>
+              <span>Cobro a destino</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="tear" aria-hidden="true"></div>
+
+        <fieldset class="block">
+          <legend>Destinatario</legend>
+          <div class="grid">
+            <label class="field"><span>Cédula</span><input name="des_cedula" maxlength="20" data-cedula="des" placeholder="V-12345678"></label>
+            <label class="field"><span>Celular</span><input name="des_cel" maxlength="20" inputmode="tel" placeholder="0424-1234567"></label>
+            <label class="field"><span>Nombre</span><input name="des_nombre" maxlength="60"></label>
+            <label class="field"><span>Apellido</span><input name="des_apellido" maxlength="60"></label>
+            <label class="field span-2"><span>Especificaciones del paquete</span><textarea name="des_paquete" maxlength="300" rows="2" placeholder="Cómo se entregó o recibió"></textarea></label>
+            <label class="field"><span>Monto cancelado</span><input name="monto_cancelado" inputmode="decimal" class="mono num" placeholder="0,00"></label>
+            <div class="saldo" id="saldo" aria-live="polite"></div>
+          </div>
+        </fieldset>
+
+        <fieldset class="block">
+          <legend>Notas</legend>
+          <label class="field"><span class="sr">Notas</span><textarea name="notas" maxlength="500" rows="2"></textarea></label>
+        </fieldset>
+        <p class="meta mono" id="sheet-meta"></p>
+      </div>
+
+      <footer class="sheet-foot">
+        <button class="btn btn-danger-ghost" type="button" id="btn-eliminar" hidden>Eliminar</button>
+        <p class="form-error" id="form-error" role="alert"></p>
+        <button class="btn" type="button" id="btn-comprobante" hidden>Comprobante</button>
+        <button class="btn" type="button" data-close>Cancelar</button>
+        <button class="btn btn-primary" type="submit" id="btn-guardar">Guardar</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Empresas -->
+  <dialog class="modal" id="dlg-empresas" aria-labelledby="emp-title">
+    <div class="modal-head">
+      <h2 id="emp-title">Empresas</h2>
+      <button class="btn btn-ghost btn-icon" type="button" data-close aria-label="Cerrar">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <p class="modal-lead">Cada empresa es una pestaña. Solo se puede borrar una empresa que no tenga envíos.</p>
+    <ul class="emp-list" id="emp-list"></ul>
+    <form class="emp-add" id="emp-add">
+      <input id="emp-nombre" maxlength="40" placeholder="Nombre de la empresa" aria-label="Nombre de la empresa nueva">
+      <button class="btn btn-primary" type="submit">Agregar</button>
+    </form>
+    <p class="form-error" id="emp-error" role="alert"></p>
+  </dialog>
+
+  <!-- Ajustes -->
+  <dialog class="modal" id="dlg-ajustes" aria-labelledby="aj-title">
+    <div class="modal-head">
+      <h2 id="aj-title">Ajustes</h2>
+      <button class="btn btn-ghost btn-icon" type="button" data-close aria-label="Cerrar">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <form id="aj-oficina" class="modal-section">
+      <label class="field"><span>Nombre de la oficina</span><input id="aj-oficina-nombre" maxlength="60"></label>
+      <button class="btn" type="submit">Guardar nombre</button>
+    </form>
+    <form id="aj-pin" class="modal-section" autocomplete="off">
+      <h3>Cambiar PIN</h3>
+      <label class="field"><span>PIN actual</span><input id="aj-pin-actual" type="password" inputmode="numeric" maxlength="32"></label>
+      <label class="field"><span>PIN nuevo</span><input id="aj-pin-nuevo" type="password" inputmode="numeric" maxlength="32"></label>
+      <button class="btn" type="submit">Cambiar PIN</button>
+      <p class="hint">Al cambiarlo se cierra la sesión en los demás teléfonos y computadoras.</p>
+    </form>
+    <div class="modal-section">
+      <h3>Respaldo</h3>
+      <p class="hint">El sistema guarda una copia por día en la carpeta datos/respaldos. También puedes descargar una copia ahora y guardarla en un pendrive.</p>
+      <a class="btn" href="/api/respaldo" download>Descargar respaldo</a>
+    </div>
+    <div class="modal-section" id="aj-update">
+      <h3>Actualizaciones</h3>
+      <p id="upd-estado" aria-live="polite"></p>
+      <div class="upd-notas" id="upd-notas" hidden></div>
+      <div class="upd-actions">
+        <button class="btn btn-primary" type="button" id="btn-upd-instalar" hidden>Actualizar</button>
+        <button class="btn" type="button" id="btn-upd-buscar">Buscar actualización</button>
+      </div>
+      <p class="hint">Tus envíos, el PIN y los ajustes se quedan como están. Antes de actualizar se guarda un respaldo en datos/respaldos.</p>
+    </div>
+    <p class="form-error" id="aj-error" role="alert"></p>
+  </dialog>
+
+  <!-- Conectar un teléfono -->
+  <dialog class="modal modal-wide" id="dlg-telefono" aria-labelledby="tel-title">
+    <div class="modal-head">
+      <h2 id="tel-title">Usar desde un teléfono</h2>
+      <button class="btn btn-ghost btn-icon" type="button" data-close aria-label="Cerrar">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <div class="phone" id="tel-body">
+      <div class="qr" id="tel-qr" aria-label="Código QR con la dirección del sistema"></div>
+      <div>
+        <ol class="phone-steps">
+          <li>Conecta el teléfono al wifi de esta oficina.</li>
+          <li>Abre la cámara y apunta al código, o escribe la dirección en el navegador.</li>
+          <li>Entra con el PIN de la oficina.</li>
+          <li>En el menú del navegador elige <b>Agregar a pantalla de inicio</b> para tenerlo como una app.</li>
+        </ol>
+        <div id="tel-urls"></div>
+      </div>
+    </div>
+    <p class="hint" id="tel-note">Funciona mientras esta PC esté encendida y el sistema abierto.</p>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" popover="manual"></div>
+
+  <!-- Lo que sale en papel o en PDF: solo se ve al imprimir -->
+  <div class="print-area" id="print-area" aria-hidden="true"></div>
+</body>
+</html>

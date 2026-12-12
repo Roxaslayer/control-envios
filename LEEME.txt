@@ -1,0 +1,134 @@
+CONTROL DE ENVÍOS · NEXT CARGO  (versión 1.3)
+==============================================
+
+Registro de los envíos que salen y llegan a la oficina, con los datos de cada
+cliente. Todo se guarda en esta computadora. Los teléfonos de la oficina lo usan
+por el wifi. No hace falta internet ni instalar nada.
+
+
+INSTALAR (una sola vez, en la PC principal de la oficina)
+---------------------------------------------------------
+1. Copia toda esta carpeta (ControlEnvios) a la PC, por ejemplo a
+   Documentos. Con un pendrive es lo más fácil.
+   No la pongas en el Escritorio ni en una carpeta que se borre.
+
+2. Abre la carpeta y haz doble clic en "Control de envios.exe".
+
+3. Si Windows pregunta por el Firewall ("Permitir acceso"), marca
+   "Redes privadas" y acepta. Sin eso los teléfonos no pueden entrar.
+
+4. Se abre la ventana del sistema. Escribe el nombre de la oficina y crea
+   el PIN que va a usar todo el personal (mínimo 4 números).
+
+5. Listo. La primera vez se crea solo el acceso directo
+   "Control de envíos" en el escritorio, con el logo de Next Cargo.
+
+
+EL USO DE TODOS LOS DÍAS
+------------------------
+- Para abrirlo: doble clic en "Control de envíos" del escritorio.
+- Junto al reloj de Windows (abajo a la derecha, a veces dentro de la
+  flechita ^) queda el ícono verde de Next Cargo. Con clic derecho tiene:
+    Abrir Control de envíos
+    Conectar un teléfono
+    Abrir carpeta de datos
+    Abrir al encender la PC     <- recomendado: márcalo una vez
+    Crear acceso directo en el escritorio
+    Salir
+- Cerrar la ventana NO apaga el sistema: los teléfonos siguen funcionando.
+  Solo se apaga con "Salir" en ese ícono, o al apagar la PC.
+
+
+IMPRIMIR, PDF Y EXCEL
+---------------------
+- "Imprimir / PDF" (arriba de la lista) imprime la lista que está en
+  pantalla, con los filtros que tengas puestos, y los totales al final.
+  Para tenerlo en PDF, en la ventana de impresión elige como impresora
+  "Guardar como PDF" (o "Microsoft Print to PDF").
+- "Comprobante" (dentro de cada envío) imprime una hoja con dos copias
+  del mismo comprobante: una para el cliente y otra para la oficina,
+  separadas por una línea para cortar. También se puede guardar en PDF.
+  Si cambiaste algo del envío, primero toca "Guardar".
+- "Exportar a Excel" descarga la lista con todas las columnas. Se abre
+  con doble clic en Excel; para guardarlo como .xlsx usa "Guardar como".
+- Desde el teléfono también funcionan: el teléfono ofrece imprimir o
+  guardar el PDF para compartirlo por WhatsApp o correo.
+
+
+ACTUALIZAR
+----------
+Al actualizar no se pierde nada: los envíos, el PIN, los ajustes y los
+respaldos están en la carpeta "datos", y ninguna actualización la toca.
+
+Desde la versión 1.3, el sistema se actualiza solo desde la PC principal:
+- Cuando hay una versión nueva, arriba de la lista aparece el aviso
+  "Hay una versión nueva del sistema". También se puede revisar en
+  Ajustes > Actualizaciones > Buscar actualización.
+- Toca "Actualizar". El sistema descarga la versión nueva, guarda un
+  respaldo, se cierra y se vuelve a abrir solo en menos de un minuto.
+  Los teléfonos vuelven a funcionar en cuanto termina.
+- La PC necesita internet solo en ese momento.
+
+Si tienes la versión 1.2 o anterior (una sola vez, a mano):
+1. Cierra el sistema: ícono junto al reloj > Salir.
+2. Abre el zip nuevo. Adentro hay una carpeta "ControlEnvios".
+3. Arrástrala a la misma carpeta donde está tu ControlEnvios de ahora
+   (por ejemplo Documentos). Windows pregunta si quieres reemplazar los
+   archivos: elige "Reemplazar los archivos en el destino".
+4. Abre el sistema como siempre, con el acceso directo del escritorio.
+Si en vez de eso descomprimiste la versión nueva en otra carpeta, no pasa
+nada: al abrirla por primera vez encuentra los datos de la anterior y
+pregunta si quieres traerlos.
+
+
+TELÉFONOS
+---------
+1. El teléfono tiene que estar en el MISMO wifi de la oficina.
+2. En la PC, botón "Teléfonos" arriba (o "Conectar un teléfono" en el ícono
+   junto al reloj). Aparece un código QR.
+3. Apunta la cámara del teléfono al código y abre el enlace.
+4. Entra con el PIN de la oficina.
+5. En el menú del navegador elige "Agregar a pantalla de inicio".
+   Queda como una app más, con el ícono de Next Cargo.
+
+Si el teléfono no abre la página: revisa que esté en el wifi de la oficina
+(no en datos móviles) y que la PC esté encendida con el sistema abierto.
+
+
+DÓNDE ESTÁN LOS DATOS Y CÓMO RESPALDARLOS
+-----------------------------------------
+- Todo queda en la carpeta "datos", dentro de esta carpeta:
+    datos\envios.db        la base de datos (SQLite)
+    datos\respaldos\       una copia automática por día (guarda 30)
+    datos\registro.log     notas del sistema, por si algo falla
+- Una vez por semana, copia la carpeta "datos" a un pendrive.
+  También: Ajustes > Descargar respaldo.
+- Para pasar el sistema a otra PC: copia la carpeta ControlEnvios completa,
+  con su carpeta "datos".
+
+
+SI SE OLVIDA EL PIN
+-------------------
+Cierra el sistema (ícono junto al reloj > Salir). Luego abre la ventana de
+comandos en esta carpeta y escribe:
+
+    "Control de envios.exe" app\abrir.py --borrar-pin
+
+Los envíos no se borran; solo se crea un PIN nuevo al abrirlo.
+
+
+PREGUNTAS
+---------
+- ¿Por qué el programa dice "Python" en sus propiedades?
+  Por dentro usa Python, un programa gratuito y firmado por sus autores.
+  Por eso Windows 11 lo deja abrir sin avisos de seguridad.
+- ¿Por qué Windows pregunta por el Firewall otra vez?
+  Pasa si abriste la versión nueva desde otra carpeta. Marca "Redes
+  privadas" y acepta, igual que la primera vez.
+- ¿Se puede usar desde fuera de la oficina?
+  Todavía no. Más adelante se puede conectar a internet de forma segura.
+- Otras opciones (para quien instale):
+    --puerto 8766      usar otro puerto si el 8765 está ocupado
+    --solo-esta-pc     no dejar entrar teléfonos
+
+Privacidad y condiciones de uso: abajo, en la ventana del sistema.

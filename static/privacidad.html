@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Privacidad · Control de envíos</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/theme.js"></script>
+</head>
+<body>
+  <main class="doc">
+    <header>
+      <a class="brand" href="/">
+        <span class="wordmark" aria-label="Next Cargo"><span>Next</span><span>Cargo</span></span>
+        <span class="brand-sep" aria-hidden="true"></span>
+        <span>Control de envíos</span>
+      </a>
+      <a href="/">Volver al sistema</a>
+    </header>
+
+    <h1>Privacidad</h1>
+    <p class="updated">Última actualización: 12 de diciembre de 2026</p>
+
+    <h2>Qué datos se guardan</h2>
+    <p>Por cada envío, el sistema guarda los datos que escribe el personal de la oficina: nombre, apellido, cédula y celular del remitente y del destinatario, el destino, la descripción del paquete, los montos, el estado y las notas.</p>
+
+    <h2>Dónde quedan</h2>
+    <p>Todo se guarda en un archivo dentro de la carpeta <code>datos</code>, en la computadora de la oficina donde está instalado el sistema. No se envía a internet ni a ninguna empresa de envíos. Los teléfonos que lo abren por el wifi de la oficina solo muestran los datos y no guardan copias.</p>
+    <p>Cada día se hace una copia de seguridad en <code>datos/respaldos</code>. Se guardan las últimas 30.</p>
+
+    <h2>Actualizaciones</h2>
+    <p>Para saber si hay una versión nueva, la computadora de la oficina consulta la página pública del sistema en GitHub. En esa consulta solo viaja el número de versión instalada; ningún dato de envíos ni de clientes. GitHub, como cualquier sitio web, ve la dirección de internet de la oficina.</p>
+
+    <h2>Quién puede verlos</h2>
+    <p>Solo quien conoce el PIN de la oficina. El PIN se guarda cifrado y, tras varios intentos fallidos, el sistema bloquea ese equipo durante unos minutos.</p>
+
+    <h2>Para qué se usan</h2>
+    <p>Solo para llevar el control de los envíos que salen y llegan a la oficina, entregar cada paquete a la persona correcta y saber qué falta por cobrar.</p>
+
+    <h2>Corregir o borrar datos</h2>
+    <p>Un cliente puede pedir en la oficina que se corrijan sus datos. Un envío eliminado deja de verse en la lista, pero sigue en el archivo y en los respaldos hasta que el responsable de la oficina los limpie.</p>
+
+    <h2>Responsable</h2>
+    <p>La oficina que usa el sistema es la responsable de cuidar la computadora, el PIN y los respaldos, y de atender las consultas de sus clientes sobre sus datos.</p>
+  </main>
+</body>
+</html>
