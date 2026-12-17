@@ -1,9 +1,23 @@
-CONTROL DE ENVÍOS · NEXT CARGO  (versión 1.3)
+CONTROL DE ENVÍOS · NEXT CARGO  (versión 1.4)
 ==============================================
 
 Registro de los envíos que salen y llegan a la oficina, con los datos de cada
-cliente. Todo se guarda en esta computadora. Los teléfonos de la oficina lo usan
-por el wifi. No hace falta internet ni instalar nada.
+cliente, sus fotos y lo que se cobró. Todo se guarda en esta computadora. Los
+teléfonos de la oficina lo usan por el wifi. No hace falta instalar nada.
+Internet solo se usa para la tasa del BCV, los avisos por WhatsApp y las
+actualizaciones; sin internet todo lo demás sigue funcionando.
+
+
+LO NUEVO EN LA VERSIÓN 1.4
+--------------------------
+- Cada persona entra con su nombre y su propio PIN, y queda anotado quién
+  registró, cambió o cobró cada envío.
+- Avisos por WhatsApp: el mensaje para el cliente sale listo con un toque.
+- Fotos del paquete y de la guía, tomadas con el teléfono o la PC.
+- Cierre del día: lo que entró a la caja, por moneda y forma de pago, con
+  la tasa del BCV del día.
+- Etiqueta para pegar en el paquete, botón "Rastrear en Zoom", atajos del
+  teclado, ayuda en cada pantalla y un menú cómodo en el teléfono.
 
 
 INSTALAR (una sola vez, en la PC principal de la oficina)
@@ -17,16 +31,24 @@ INSTALAR (una sola vez, en la PC principal de la oficina)
 3. Si Windows pregunta por el Firewall ("Permitir acceso"), marca
    "Redes privadas" y acepta. Sin eso los teléfonos no pueden entrar.
 
-4. Se abre la ventana del sistema. Escribe el nombre de la oficina y crea
-   el PIN que va a usar todo el personal (mínimo 4 números).
+4. Se abre la ventana del sistema. Escribe tu nombre, el nombre de la
+   oficina y crea tu PIN (mínimo 4 números). Entras como administración.
+   Este primer PIN solo se puede crear en esta PC, no desde un teléfono.
 
-5. Listo. La primera vez se crea solo el acceso directo
+5. En Ajustes > Personas y PIN agrega a cada persona de la oficina con su
+   propio PIN. Dáselo en persona; cada quien lo cambia después en
+   "Mi cuenta" (su nombre, arriba a la derecha).
+
+6. Listo. La primera vez se crea solo el acceso directo
    "Control de envíos" en el escritorio, con el logo de Next Cargo.
 
 
 EL USO DE TODOS LOS DÍAS
 ------------------------
 - Para abrirlo: doble clic en "Control de envíos" del escritorio.
+- Para entrar: toca tu nombre y escribe tu PIN. Si otra persona va a usar
+  la misma PC o el mismo teléfono, primero "Cerrar sesión" (abajo, o en
+  "Mi cuenta").
 - Junto al reloj de Windows (abajo a la derecha, a veces dentro de la
   flechita ^) queda el ícono verde de Next Cargo. Con clic derecho tiene:
     Abrir Control de envíos
@@ -39,6 +61,63 @@ EL USO DE TODOS LOS DÍAS
   Solo se apaga con "Salir" en ese ícono, o al apagar la PC.
 
 
+PERSONAS: ADMINISTRACIÓN Y EMPLEADOS
+------------------------------------
+- Todos registran y cambian envíos, avisan por WhatsApp, suben fotos, ven
+  el cierre del día y escriben la tasa del dólar.
+- Solo la administración agrega personas y les da PIN nuevo, cambia las
+  empresas y los ajustes, elimina envíos, descarga el respaldo y ve la
+  bitácora (Ajustes > Bitácora: quién hizo qué y cuándo).
+- A quien ya no trabaja en la oficina se le toca "Desactivar": deja de
+  poder entrar y su historial se queda.
+
+
+AVISOS POR WHATSAPP
+-------------------
+Dentro de cada envío están los botones "WhatsApp a" con el nombre del
+destinatario y del remitente. Abren WhatsApp con el mensaje ya escrito
+según cómo va el envío (recibido, en camino, llegó y puede retirarlo,
+entregado o devuelto), con el saldo si falta pagar. Revísalo y toca
+enviar en WhatsApp.
+- El botón aparece si el envío tiene un celular de Venezuela (04...) o un
+  número con su código de país.
+- En la PC necesita WhatsApp instalado o WhatsApp Web abierto.
+- El sistema anota la fecha del último aviso, y en la lista se ve
+  "Avisado".
+- "Por retirar": arriba aparece cuántos paquetes llevan más de 7 días en
+  la oficina. Tócalo para verlos y avisarles. Los días se cambian en
+  Ajustes.
+
+
+FOTOS DEL PAQUETE Y DE LA GUÍA
+------------------------------
+- En cada envío: "Foto del paquete" y "Foto de la guía". En el teléfono se
+  abre la cámara; en la PC eliges el archivo.
+- Las fotos se achican solas para que no ocupen mucho y se guardan en la
+  carpeta datos\fotos de la PC.
+- "Quitar foto" (la administración o quien la tomó) la saca del envío,
+  pero el archivo se queda guardado en la PC por si hace falta.
+
+
+CIERRE DEL DÍA Y TASA DEL DÓLAR
+-------------------------------
+- "Cierre del día" (arriba, o en el resumen "Cobrado hoy en la oficina")
+  suma lo que entró a la caja ese día, separado en dólares y bolívares y
+  por forma de pago, con cada cobro y quién lo atendió. "Todo junto" lo
+  convierte con la tasa del BCV de ese día. Se puede ver otro día y
+  filtrar por empresa, e imprimir o guardar en PDF.
+- Qué cuenta como cobrado aquí: lo que paga el remitente al enviar, y en
+  los que llegan con cobro a destino, lo que se anotó en "Monto
+  cancelado". Si un envío se corrige o se elimina después de cobrado, el
+  cierre muestra la corrección (con signo menos) el día en que se hizo.
+- La tasa del BCV se ve arriba ("BCV"). La PC la busca sola al abrir el
+  sistema y cada tres horas, si tiene internet. Tócala para ver las
+  últimas tasas, buscarla ahora o escribirla a mano. Una tasa escrita a
+  mano no la cambia la del BCV del mismo día.
+- Los montos siempre se guardan en la moneda en que se cobraron; la tasa
+  solo sirve para ver el equivalente y para el cierre.
+
+
 IMPRIMIR, PDF Y EXCEL
 ---------------------
 - "Imprimir / PDF" (arriba de la lista) imprime la lista que está en
@@ -49,16 +128,40 @@ IMPRIMIR, PDF Y EXCEL
   del mismo comprobante: una para el cliente y otra para la oficina,
   separadas por una línea para cortar. También se puede guardar en PDF.
   Si cambiaste algo del envío, primero toca "Guardar".
+- "Etiqueta" (dentro de cada envío) imprime un recuadro de 10 x 7 cm con
+  la guía, a quién va, su celular y lo que falta cobrar, para recortarlo
+  y pegarlo en el paquete.
 - "Exportar a Excel" descarga la lista con todas las columnas. Se abre
   con doble clic en Excel; para guardarlo como .xlsx usa "Guardar como".
 - Desde el teléfono también funcionan: el teléfono ofrece imprimir o
   guardar el PDF para compartirlo por WhatsApp o correo.
 
 
+RASTREAR EN ZOOM
+----------------
+En los envíos de Zoom con guía, "Rastrear en Zoom" copia la guía y abre
+la página de rastreo de Zoom. Pega la guía allí (Ctrl+V, o mantener
+presionado y "Pegar" en el teléfono).
+
+
+ATAJOS DEL TECLADO (en la PC)
+-----------------------------
+    N            Nuevo envío
+    /            Buscar
+    Ctrl+S       Guardar el envío abierto
+    C            Cierre del día
+    Alt+1 a 9    Cambiar de empresa
+    ?            Ayuda
+    Esc          Cerrar la ventana abierta
+El botón "?" de arriba abre la ayuda en la parte de la pantalla en que
+estás.
+
+
 ACTUALIZAR
 ----------
-Al actualizar no se pierde nada: los envíos, el PIN, los ajustes y los
-respaldos están en la carpeta "datos", y ninguna actualización la toca.
+Al actualizar no se pierde nada: los envíos, las fotos, las personas, los
+ajustes y los respaldos están en la carpeta "datos", y ninguna
+actualización la toca.
 
 Desde la versión 1.3, el sistema se actualiza solo desde la PC principal:
 - Cuando hay una versión nueva, arriba de la lista aparece el aviso
@@ -68,6 +171,12 @@ Desde la versión 1.3, el sistema se actualiza solo desde la PC principal:
   respaldo, se cierra y se vuelve a abrir solo en menos de un minuto.
   Los teléfonos vuelven a funcionar en cuanto termina.
 - La PC necesita internet solo en ese momento.
+
+Al pasar de la 1.3 a la 1.4 (una sola vez):
+- Todos tienen que entrar de nuevo, en la PC y en cada teléfono.
+- El PIN de la oficina de antes queda como el PIN de "Administración".
+  Entra con ese, ve a Ajustes > Personas y PIN, agrega a cada persona con
+  su PIN y, si quieres, cambia el nombre "Administración" por el tuyo.
 
 Si tienes la versión 1.2 o anterior (una sola vez, a mano):
 1. Cierra el sistema: ícono junto al reloj > Salir.
@@ -87,9 +196,10 @@ TELÉFONOS
 2. En la PC, botón "Teléfonos" arriba (o "Conectar un teléfono" en el ícono
    junto al reloj). Aparece un código QR.
 3. Apunta la cámara del teléfono al código y abre el enlace.
-4. Entra con el PIN de la oficina.
+4. Toca tu nombre y escribe tu PIN.
 5. En el menú del navegador elige "Agregar a pantalla de inicio".
    Queda como una app más, con el ícono de Next Cargo.
+En el teléfono, las opciones de arriba están en "Menú".
 
 Si el teléfono no abre la página: revisa que esté en el wifi de la oficina
 (no en datos móviles) y que la PC esté encendida con el sistema abierto.
@@ -99,22 +209,29 @@ DÓNDE ESTÁN LOS DATOS Y CÓMO RESPALDARLOS
 -----------------------------------------
 - Todo queda en la carpeta "datos", dentro de esta carpeta:
     datos\envios.db        la base de datos (SQLite)
-    datos\respaldos\       una copia automática por día (guarda 30)
+    datos\fotos\           las fotos de los paquetes y las guías
+    datos\respaldos\       una copia automática de la base por día (guarda 30)
     datos\registro.log     notas del sistema, por si algo falla
-- Una vez por semana, copia la carpeta "datos" a un pendrive.
-  También: Ajustes > Descargar respaldo.
+- Una vez por semana, copia la carpeta "datos" completa a un pendrive
+  (así van también las fotos).
+  También: Ajustes > Descargar respaldo, que baja un .zip con la base y
+  las fotos (solo la administración).
 - Para pasar el sistema a otra PC: copia la carpeta ControlEnvios completa,
   con su carpeta "datos".
 
 
 SI SE OLVIDA EL PIN
 -------------------
-Cierra el sistema (ícono junto al reloj > Salir). Luego abre la ventana de
-comandos en esta carpeta y escribe:
+- Un empleado: la administración le da uno nuevo en Ajustes > Personas y
+  PIN > "Nuevo PIN".
+- La administración: cierra el sistema (ícono junto al reloj > Salir).
+  Luego abre la ventana de comandos en esta carpeta y escribe:
 
     "Control de envios.exe" app\abrir.py --borrar-pin
 
-Los envíos no se borran; solo se crea un PIN nuevo al abrirlo.
+  Al abrir el sistema en esta PC pide crear un PIN nuevo. En "Tu nombre"
+  escribe el mismo nombre de antes para seguir siendo la misma persona.
+  Los envíos no se borran y las demás personas siguen con su PIN.
 
 
 PREGUNTAS

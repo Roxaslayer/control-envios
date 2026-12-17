@@ -2,6 +2,8 @@
 
 Registro de los envíos que salen y llegan a una oficina de encomiendas (Zoom, Tealca, Next Cargo), con los datos de remitente y destinatario, montos y estado. Corre en la PC de la oficina; los teléfonos lo abren por el wifi. Los datos se quedan en esa PC, en la carpeta `datos`.
 
+Desde la 1.4: cada persona entra con su nombre y su PIN (administración o empleado) y queda una bitácora de quién hizo qué; avisos por WhatsApp con el mensaje listo; fotos del paquete y de la guía; cierre del día por moneda y forma de pago con la tasa del BCV; etiqueta para el paquete; rastreo en Zoom; atajos del teclado y ayuda en cada pantalla.
+
 ## Descargar
 
 La versión más reciente está en [Releases](https://github.com/Roxaslayer/control-envios/releases/latest): descarga `ControlEnvios-NextCargo-vX.Y.zip`.
@@ -16,15 +18,17 @@ La versión más reciente está en [Releases](https://github.com/Roxaslayer/cont
 - `escritorio.py`: el programa de Windows (ícono junto al reloj, ventana, acceso directo).
 - `actualizar.py`: busca la última versión en GitHub, la descarga con `curl.exe` de Windows, revisa su huella SHA-256 y la instala encima sin tocar `datos`.
 - `static/`: la interfaz (HTML, CSS y JavaScript sin dependencias).
-- `armar_carpeta.py`: arma la carpeta portátil sobre el Python oficial firmado, para que Smart App Control de Windows 11 lo deje abrir, y el zip para publicar.
+- `armar_carpeta.py`: arma la carpeta portátil sobre el Python oficial firmado, para que Smart App Control de Windows 11 lo deje abrir, y el zip para publicar. La carpeta no lleva OpenSSL; el PIN se cifra igual con PBKDF2 (hay una versión en Python puro).
+- `pruebas.py`: pruebas del servidor de verdad en un puerto libre, con una carpeta de datos temporal. `py -3.14 pruebas.py`. No va en la carpeta portátil.
 
 ## Publicar una versión nueva
 
-1. Sube `VERSION` en `server.py` (por ejemplo `"1.4"`).
-2. Arma la carpeta y el zip:
+1. Corre las pruebas: `py -3.14 pruebas.py`.
+2. Sube `VERSION` en `server.py` (por ejemplo `"1.5"`).
+3. Arma la carpeta y el zip:
    ```
    py -3.14 armar_carpeta.py <carpeta de Python 3.14> <carpeta de segno> <destino>\ControlEnvios
    ```
-3. Crea un release con la etiqueta `v1.4` y adjunta `ControlEnvios-NextCargo-v1.4.zip` y su `.sha256`.
+4. Crea un release con la etiqueta `v1.5` y adjunta `ControlEnvios-NextCargo-v1.5.zip` y su `.sha256`.
 
 Las oficinas ven el aviso de versión nueva dentro del sistema. Solo se instala desde la PC principal y solo si el número de versión es mayor que el instalado.

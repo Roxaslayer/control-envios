@@ -243,6 +243,8 @@ def bring_data(old_base):
     server.DATA_DIR.mkdir(parents=True, exist_ok=True)
     if (old / "respaldos").is_dir():
         shutil.copytree(old / "respaldos", server.BACKUP_DIR, dirs_exist_ok=True)
+    if (old / "fotos").is_dir():
+        shutil.copytree(old / "fotos", server.FOTOS_DIR, dirs_exist_ok=True)
     tmp = server.DB_PATH.with_name("envios.db.copiando")
     src = sqlite3.connect(old / "envios.db", timeout=10)
     dst = sqlite3.connect(tmp)
@@ -265,8 +267,8 @@ def offer_previous_data():
     old = olds[0]
     note(f"Copia anterior con datos: {old}")
     if not ask("Encontré los datos de una versión anterior del sistema en:\n\n"
-               f"{old}\n\n¿Quieres traerlos a esta versión? Los envíos, el PIN y los "
-               "ajustes quedan igual. La carpeta anterior no se toca."):
+               f"{old}\n\n¿Quieres traerlos a esta versión? Los envíos, las fotos, las "
+               "personas con su PIN y los ajustes quedan igual. La carpeta anterior no se toca."):
         note("No quisieron traer los datos anteriores")
         return False
     try:
@@ -287,7 +289,7 @@ def offer_previous_data():
             set_startup(True)
         except OSError as e:
             note(f"No se pudo cambiar el inicio con Windows: {e!r}")
-    message("Listo: se trajeron los envíos, el PIN y los ajustes de la versión anterior. "
+    message("Listo: se trajeron los envíos, las fotos, las personas y los ajustes de la versión anterior. "
             "El acceso directo del escritorio ahora abre esta versión.")
     return True
 
@@ -552,13 +554,10 @@ def main():
     first_run = not server.DB_PATH.exists()
     server.init_db()
     if args.borrar_pin:
-        con = server.connect()
-        con.execute("DELETE FROM ajustes WHERE clave = 'pin'")
-        con.execute("DELETE FROM sesiones")
-        con.commit()
-        con.close()
-        note("PIN borrado")
-        message("PIN borrado. Al abrir el sistema podrás crear uno nuevo.")
+        server.borrar_pin()
+        note("PIN de la administración borrado")
+        message("PIN de la administración borrado. Al abrir el sistema podrás crear uno nuevo. "
+                "Las demás personas siguen con el suyo.")
     try:
         server.daily_backup()
     except (OSError, server.sqlite3.Error) as e:
@@ -581,6 +580,7 @@ def main():
     httpd.daemon_threads = True
     server.RUNTIME.update(port=port, lan=not args.solo_esta_pc)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    server.start_bcv_thread()
     note(f"Abierto en el puerto {port}; red: {', '.join(server.lan_addresses()) or 'ninguna'}")
 
     if first_run and not brought:
