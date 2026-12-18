@@ -205,6 +205,10 @@ input[type="date"] { font-variant-numeric: tabular-nums; }
 .gate-office { color: var(--muted); margin-top: -8px; }
 .gate-office:empty { display: none; }
 .gate-lead { color: var(--text-2); }
+.gate-alt { align-self: center; font-size: 13px; color: var(--muted); }
+/* Al pasar de autorizar el equipo a la clave de registro (y de vuelta), lo nuevo entra desde donde estaba lo de antes */
+#gate-form.cambio > div[id]:not([hidden]) { animation: rise 220ms var(--ease) both; }
+input.codigo { font: 500 20px/28px var(--mono); letter-spacing: 0.12em; text-align: center; font-variant-numeric: tabular-nums; }
 .gate-links { display: flex; gap: 16px; justify-content: center; font-size: 13px; color: var(--muted); }
 .gate-links a { text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; transition: text-decoration-color var(--fast) var(--ease), color var(--fast) var(--ease); }
 .gate-links a:hover { color: var(--text); text-decoration-color: currentColor; }
@@ -449,10 +453,31 @@ dialog::backdrop { background: var(--scrim); }
 .phone-url + .phone-url { margin-top: 4px; }
 @media (max-width: 520px) { .phone { grid-template-columns: minmax(0, 1fr); } }
 
+/* En la nube: teléfonos y computadoras autorizados, con el código para uno nuevo */
+.modal-section .emp-add, .modal-section .per-list, .modal-section .eq-codigo, .modal-section .avance { width: 100%; }
+.emp-add input { flex: 1; min-width: 0; }
+.eq-codigo { animation: rise 260ms var(--ease) both; }
+.eq-num { font: 500 28px/36px var(--mono); letter-spacing: 0.08em; font-variant-numeric: tabular-nums; color: var(--text); }
+.eq-codigo .phone-steps { margin-top: 12px; }
+.eq-espera .per-main > span:first-child { color: var(--text-2); padding: 6px 0 0; }
+
+/* Cómo va el respaldo o traer los datos */
+.avance { display: flex; flex-direction: column; gap: 4px; }
+.avance progress {
+  appearance: none; -webkit-appearance: none; width: 100%; height: 6px; border: 0;
+  border-radius: var(--r-sm); background: var(--raised); color: var(--accent); overflow: hidden;
+}
+.avance progress::-webkit-progress-bar { background: var(--raised); }
+.avance progress::-webkit-progress-value { background: var(--accent); }
+.avance progress::-moz-progress-bar { background: var(--accent); }
+
 /* ---- Versión 1.4: personas, tasa, avisos, fotos, cierre ----------------- */
 
 /* Quién puede ver qué: el servidor decide, aquí solo se oculta */
 [data-rol="empleado"] .solo-admin { display: none !important; }
+[data-rol="admin"] .solo-empleado { display: none !important; }
+/* Dónde está el sistema: en la PC de la oficina o en la nube (lo pone app.js al saberlo) */
+body:not([data-modo="nube"]) .solo-nube, body[data-modo="nube"] .solo-pc { display: none !important; }
 .show-sm { display: none !important; }
 @media (pointer: coarse) { .solo-teclado { display: none; } }
 

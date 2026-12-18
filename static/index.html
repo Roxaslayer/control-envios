@@ -11,6 +11,9 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/app.css">
   <script src="/theme.js"></script>
+  <script src="/qr.js" defer></script>
+  <script src="/respaldo.js" defer></script>
+  <script src="/traer.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -24,12 +27,16 @@
       </div>
       <p class="gate-office" id="gate-office"></p>
       <div id="gate-setup" hidden>
-        <p class="gate-lead">Primera vez en esta PC. Crea tu PIN: entras como administración y después agregas a cada persona de la oficina con su propio PIN.</p>
+        <p class="gate-lead" id="setup-lead">Primera vez en esta PC. Crea tu PIN: entras como administración y después agregas a cada persona de la oficina con su propio PIN.</p>
+        <label class="field" id="setup-registro-campo" hidden>
+          <span>Clave de registro</span>
+          <input id="setup-registro" type="password" maxlength="200" autocomplete="off">
+        </label>
         <label class="field">
           <span>Tu nombre</span>
           <input id="setup-nombre" maxlength="40" placeholder="Administración">
         </label>
-        <label class="field">
+        <label class="field" id="setup-oficina-campo">
           <span>Nombre de la oficina</span>
           <input id="setup-oficina" maxlength="60" placeholder="Agencia Los Teques">
         </label>
@@ -42,8 +49,15 @@
           <input id="setup-pin2" type="password" inputmode="numeric" minlength="4" maxlength="32">
         </label>
       </div>
+      <div id="gate-equipo" hidden>
+        <p class="gate-lead">Este teléfono o computadora todavía no tiene permiso para abrir el sistema. Pide a la administración un código de 8 números y escríbelo aquí, o escanea el código QR que te muestre.</p>
+        <label class="field">
+          <span>Código</span>
+          <input id="equipo-codigo" class="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="1234 5678">
+        </label>
+      </div>
       <div id="gate-remota" hidden>
-        <p class="gate-lead">Todavía no hay PIN de la administración. Créalo en la computadora de la oficina, donde está instalado el sistema. Después entras desde aquí.</p>
+        <p class="gate-lead" id="remota-lead">Todavía no hay PIN de la administración. Créalo en la computadora de la oficina, donde está instalado el sistema. Después entras desde aquí.</p>
       </div>
       <div id="gate-login" hidden>
         <div class="field">
@@ -57,6 +71,7 @@
       </div>
       <p class="form-error" id="gate-error" role="alert"></p>
       <button class="btn btn-primary btn-block" type="submit" id="gate-submit">Entrar</button>
+      <button class="link gate-alt" type="button" id="gate-alt" hidden></button>
       <nav class="gate-links"><a href="/privacidad">Privacidad</a><a href="/condiciones">Condiciones de uso</a></nav>
     </form>
   </section>
@@ -133,7 +148,8 @@
     </main>
 
     <footer class="foot">
-      <span>Los datos se guardan en esta computadora</span>
+      <span class="solo-pc">Los datos se guardan en esta computadora</span>
+      <span class="solo-nube">Los datos se guardan en la nube (Cloudflare)</span>
       <a href="/privacidad">Privacidad</a>
       <a href="/condiciones">Condiciones de uso</a>
       <button class="link" type="button" id="btn-salir">Cerrar sesión</button>
@@ -243,7 +259,7 @@
               Foto de la guía
             </label>
           </div>
-          <p class="hint" id="fotos-hint">Desde el teléfono se abre la cámara. Las fotos se guardan en esta PC, en la carpeta datos/fotos.</p>
+          <p class="hint" id="fotos-hint">Desde el teléfono se abre la cámara. <span class="solo-pc">Las fotos se guardan en esta PC, en la carpeta datos/fotos.</span><span class="solo-nube">Las fotos se guardan en la nube, con el envío.</span></p>
         </fieldset>
 
         <fieldset class="block">
@@ -310,7 +326,7 @@
     <div class="modal-section" id="tasa-hoy" aria-live="polite"></div>
     <div class="modal-section">
       <button class="btn" type="button" id="btn-tasa-bcv">Buscar ahora en el BCV</button>
-      <p class="hint">El sistema la busca solo al abrir y cada tres horas, si la PC tiene internet. Los montos siempre se guardan en su moneda; la tasa solo sirve para ver el equivalente y para el cierre.</p>
+      <p class="hint"><span class="solo-pc">El sistema la busca solo al abrir y cada tres horas, si la PC tiene internet.</span><span class="solo-nube">El sistema la busca solo cada tres horas.</span> Los montos siempre se guardan en su moneda; la tasa solo sirve para ver el equivalente y para el cierre.</p>
     </div>
     <form class="modal-section" id="tasa-form">
       <h3>Escribirla a mano</h3>
@@ -381,6 +397,7 @@
       <div class="upd-actions">
         <button class="btn" type="button" id="btn-personas">Personas y PIN</button>
         <button class="btn" type="button" id="btn-bitacora">Bitácora</button>
+        <button class="btn solo-nube" type="button" id="btn-equipos">Teléfonos y computadoras</button>
       </div>
       <p class="hint">Cada persona entra con su nombre y su PIN, y queda anotado quién registró o cambió cada envío.</p>
     </div>
@@ -391,12 +408,30 @@
         <span class="with-unit"><input id="aj-dias" type="number" min="1" max="90" inputmode="numeric" class="mono num"><span>días</span></span></label>
       <button class="btn" type="submit">Guardar</button>
     </form>
-    <div class="modal-section">
+    <div class="modal-section solo-pc">
       <h3>Respaldo</h3>
       <p class="hint">El sistema guarda una copia por día en la carpeta datos/respaldos. También puedes descargar una copia ahora, con las fotos, y guardarla en un pendrive.</p>
       <a class="btn" href="/api/respaldo" download>Descargar respaldo</a>
     </div>
-    <div class="modal-section" id="aj-update">
+    <div class="modal-section solo-nube">
+      <h3>Respaldo</h3>
+      <p class="hint">Cloudflare guarda los datos, pero conviene tener tu propia copia. Descárgala de vez en cuando, con las fotos, y guárdala en un pendrive o en Drive.</p>
+      <button class="btn" type="button" id="btn-respaldo-nube">Descargar respaldo</button>
+      <div class="avance" id="respaldo-avance" hidden><progress max="1" value="0"></progress><span class="hint"></span></div>
+      <p class="hint" id="respaldo-estado" aria-live="polite"></p>
+    </div>
+    <div class="modal-section solo-nube" id="aj-traer" hidden>
+      <h3>Traer los datos de la PC</h3>
+      <p class="hint" id="traer-ayuda">En la PC de la oficina, con la versión 1.4, abre Ajustes y descarga el respaldo. Elígelo aquí: llegan los envíos con sus mismos números, los cobros, las fotos, las tasas y la bitácora. Las personas llegan sin PIN y después le pones uno a cada una.</p>
+      <p id="traer-estado" aria-live="polite"></p>
+      <div class="upd-actions" id="traer-acciones">
+        <label class="btn" id="traer-elegir"><input type="file" accept=".zip,.db,application/zip" class="sr" id="traer-archivo">Elegir el respaldo</label>
+        <button class="btn btn-primary" type="button" id="btn-traer" hidden>Traer los datos</button>
+        <button class="btn btn-danger-ghost" type="button" id="btn-traer-deshacer" hidden>Deshacer lo traído</button>
+      </div>
+      <div class="avance" id="traer-avance" hidden><progress max="1" value="0"></progress><span class="hint"></span></div>
+    </div>
+    <div class="modal-section solo-pc" id="aj-update">
       <h3>Actualizaciones</h3>
       <p id="upd-estado" aria-live="polite"></p>
       <div class="upd-notas" id="upd-notas" hidden></div>
@@ -469,6 +504,42 @@
       </div>
     </div>
     <p class="hint" id="tel-note">Funciona mientras esta PC esté encendida y el sistema abierto.</p>
+  </dialog>
+
+  <!-- Teléfonos y computadoras (en la nube): cada equipo se autoriza una vez con un código -->
+  <dialog class="modal modal-wide" id="dlg-equipos" aria-labelledby="eq-title">
+    <div class="modal-head">
+      <h2 id="eq-title">Teléfonos y computadoras</h2>
+      <button class="btn btn-ghost btn-icon" type="button" data-close aria-label="Cerrar">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <p class="modal-lead">Cada teléfono o computadora se autoriza una sola vez, con un código de la administración. Después cada persona entra con su nombre y su PIN.</p>
+    <p class="hint solo-empleado">Para usar el sistema en otro teléfono o computadora, pide un código a la administración.</p>
+    <form class="modal-section solo-admin" id="eq-add" autocomplete="off">
+      <h3>Autorizar uno nuevo</h3>
+      <div class="emp-add">
+        <input id="eq-nombre" maxlength="40" placeholder="Teléfono de Ana" aria-label="Nombre del teléfono o computadora">
+        <button class="btn btn-primary" type="submit">Crear código</button>
+      </div>
+      <div class="phone eq-codigo" id="eq-codigo" hidden>
+        <div class="qr" id="eq-qr"></div>
+        <div>
+          <p class="eq-num mono" id="eq-num"></p>
+          <p class="hint" id="eq-vence"></p>
+          <ol class="phone-steps">
+            <li>Con la cámara del teléfono apunta al código QR. O abre <b class="mono" id="eq-dir"></b> y escribe los 8 números.</li>
+            <li>Elige tu nombre y entra con tu PIN.</li>
+            <li>En el menú del navegador elige <b>Agregar a pantalla de inicio</b> para tenerlo como una app.</li>
+          </ol>
+        </div>
+      </div>
+    </form>
+    <div class="modal-section solo-admin">
+      <h3>Autorizados</h3>
+      <ul class="per-list" id="eq-list"></ul>
+    </div>
+    <p class="form-error" id="eq-error" role="alert"></p>
   </dialog>
 
   <!-- Ayuda -->

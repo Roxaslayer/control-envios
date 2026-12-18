@@ -1,0 +1,29 @@
+# Control de envíos en la nube (Cloudflare). Cómo publicarla: NUBE.md, en la carpeta del programa.
+name = "control-envios"
+main = "worker.js"
+compatibility_date = "2026-10-01"
+
+# La página (la arma: node nube/armar.js, a partir de static/). Lo de /api/ lo contesta worker.js.
+[assets]
+directory = "./publico"
+binding = "ASSETS"
+
+# Las fotos del paquete y de la guía.
+[[r2_buckets]]
+binding = "FOTOS"
+bucket_name = "control-envios-fotos"
+
+# La base de datos y quien atiende el API: un Durable Object con SQLite (la clase Oficina de worker.js).
+[[durable_objects.bindings]]
+name = "OFICINA"
+class_name = "Oficina"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Oficina"]
+
+# Cada tres horas, la tasa del BCV.
+[triggers]
+crons = ["7 */3 * * *"]
+
+# La clave de registro es un secreto y NO va aquí:   npx wrangler secret put REGISTRO

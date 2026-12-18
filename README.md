@@ -2,6 +2,8 @@
 
 Registro de los envíos que salen y llegan a una oficina de encomiendas (Zoom, Tealca, Next Cargo), con los datos de remitente y destinatario, montos y estado. Corre en la PC de la oficina; los teléfonos lo abren por el wifi. Los datos se quedan en esa PC, en la carpeta `datos`.
 
+Desde la 1.5 también puede correr en Cloudflare, con la misma página: se abre desde cualquier lugar con internet y cada teléfono o computadora se autoriza con un código de la administración. Cómo publicarla y cómo pasar los datos de la PC: [NUBE.md](NUBE.md). Está armada y probada aquí, sin publicar.
+
 Desde la 1.4: cada persona entra con su nombre y su PIN (administración o empleado) y queda una bitácora de quién hizo qué; avisos por WhatsApp con el mensaje listo; fotos del paquete y de la guía; cierre del día por moneda y forma de pago con la tasa del BCV; etiqueta para el paquete; rastreo en Zoom; atajos del teclado y ayuda en cada pantalla.
 
 ## Descargar
@@ -17,9 +19,11 @@ La versión más reciente está en [Releases](https://github.com/Roxaslayer/cont
 - `server.py`: servidor HTTP y SQLite, solo biblioteca estándar de Python.
 - `escritorio.py`: el programa de Windows (ícono junto al reloj, ventana, acceso directo).
 - `actualizar.py`: busca la última versión en GitHub, la descarga con `curl.exe` de Windows, revisa su huella SHA-256 y la instala encima sin tocar `datos`.
-- `static/`: la interfaz (HTML, CSS y JavaScript sin dependencias).
+- `static/`: la interfaz (HTML, CSS y JavaScript sin dependencias). La misma página sirve a la PC y a la nube: `/api/estado` le dice dónde está. `qr.js` dibuja los códigos QR, `respaldo.js` lee y arma los respaldos .zip y `traer.js` lleva un respaldo de la PC a la nube.
+- `nube/`: la versión en Cloudflare (Worker, Durable Object con SQLite, R2 para las fotos). Ver [NUBE.md](NUBE.md).
 - `armar_carpeta.py`: arma la carpeta portátil sobre el Python oficial firmado, para que Smart App Control de Windows 11 lo deje abrir, y el zip para publicar. La carpeta no lleva OpenSSL; el PIN se cifra igual con PBKDF2 (hay una versión en Python puro).
 - `pruebas.py`: pruebas del servidor de verdad en un puerto libre, con una carpeta de datos temporal. `py -3.14 pruebas.py`. No va en la carpeta portátil.
+- `nube/prueba.js` y compañía: las pruebas de la nube, y que la nube y la PC contesten lo mismo (`node nube/prueba.js --pc`). La lista está en NUBE.md.
 
 ## Publicar una versión nueva
 
@@ -32,3 +36,5 @@ La versión más reciente está en [Releases](https://github.com/Roxaslayer/cont
 4. Crea un release con la etiqueta `v1.5` y adjunta `ControlEnvios-NextCargo-v1.5.zip` y su `.sha256`.
 
 Las oficinas ven el aviso de versión nueva dentro del sistema. Solo se instala desde la PC principal y solo si el número de versión es mayor que el instalado.
+
+La nube se publica aparte, con `wrangler`: ver [NUBE.md](NUBE.md).

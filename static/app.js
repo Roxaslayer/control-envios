@@ -47,6 +47,8 @@ const state = {
   fotos: [],
   pendientes: [],
   seq: 0,
+  // Dónde está el sistema: "pc" (instalado en la PC de la oficina) o "nube" (Cloudflare). Lo dice /api/estado.
+  modo: "",
 };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => (
@@ -85,13 +87,25 @@ const esAdmin = () => Boolean(state.yo && state.yo.rol === "admin");
 const ICON_OUT = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 11 11 5M6 5h5v5"/></svg>';
 const ICON_IN = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11 5 5 11M10 11H5V6"/></svg>';
 
-async function api(method, path, body) {
+// Antes de la primera respuesta no se sabe si el sistema está en la PC o en la nube
+const SIN_CONEXION = {
+  "": "No hay conexión con el sistema",
+  pc: "No hay conexión con la PC de la oficina",
+  nube: "No hay conexión a internet",
+};
+
+// Pide al servidor y devuelve la respuesta si salió bien. Si no, lanza un Error con el motivo y su status.
+// cuerpo: un objeto (va como JSON) o bytes (Uint8Array o Blob, con su tipo).
+async function llamar(method, path, body, tipo) {
   const opts = {
     method,
     credentials: "same-origin",
     headers: { "X-Requested-With": "control-envios" },
   };
-  if (body !== undefined) {
+  if (body instanceof Uint8Array || body instanceof Blob) {
+    opts.headers["Content-Type"] = tipo || "application/octet-stream";
+    opts.body = body;
+  } else if (body !== undefined) {
     opts.headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(body);
   }
@@ -99,15 +113,38 @@ async function api(method, path, body) {
   try {
     res = await fetch(path, opts);
   } catch {
-    throw new Error("No hay conexión con la PC de la oficina");
+    throw new Error(SIN_CONEXION[state.modo]);
   }
-  const data = (res.headers.get("Content-Type") || "").includes("json") ? await res.json() : null;
-  if (res.status === 401 && !["/api/entrar", "/api/configurar"].includes(path)) {
-    boot();
-    throw new Error((data && data.error) || "Sesión vencida");
-  }
-  if (!res.ok) throw new Error((data && data.error) || "Algo salió mal");
-  return data;
+  if (res.ok) return res;
+  const data = (res.headers.get("Content-Type") || "").includes("json") ? await res.json().catch(() => null) : null;
+  if (res.status === 401 && !["/api/entrar", "/api/configurar", "/api/equipo"].includes(path)) boot();
+  const err = new Error((data && data.error) || (res.status === 401 ? "Sesión vencida" : "Algo salió mal"));
+  err.status = res.status;
+  throw err;
+}
+
+async function api(method, path, body) {
+  const res = await llamar(method, path, body);
+  return (res.headers.get("Content-Type") || "").includes("json") ? res.json() : null;
+}
+
+// Lo mismo, pero devuelve los bytes cuando no es JSON. Es el «pedir» de traer.js.
+async function pedir(metodo, ruta, cuerpo, tipo) {
+  const res = await llamar(metodo, ruta, cuerpo, tipo);
+  if ((res.headers.get("Content-Type") || "").includes("json")) return res.json();
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+function descargar(blob, nombre) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombre;
+  a.hidden = true;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 // El aviso va en la capa superior (popover) para verse también encima de los diálogos.
@@ -173,6 +210,7 @@ async function copiar(texto) {
 
 let gateMode = "login";
 let gatePersona = null;
+let gateEstado = null;
 
 async function boot() {
   let st;
@@ -182,30 +220,86 @@ async function boot() {
     document.body.textContent = e.message;
     return;
   }
+  state.modo = st.nube ? "nube" : "pc";
+  document.body.dataset.modo = state.modo;
   $("#version").textContent = `v${st.version}`;
   state.oficina = st.oficina || "";
+  // El código QR de «Teléfonos y computadoras» abre la página con #equipo=12345678
+  const qr = /^#equipo=([0-9]{8})$/.exec(location.hash);
+  if (qr) history.replaceState(null, "", location.pathname + location.search);
   if (!st.sesion) {
-    showGate(st);
+    showGate(st, qr ? qr[1] : "");
     return;
   }
   enterApp(st.yo);
 }
 
-function showGate(st) {
+// Si la página ya estaba abierta, escanear el QR solo cambia el final de la dirección: también vale
+window.addEventListener("hashchange", () => {
+  if (/^#equipo=[0-9]{8}$/.test(location.hash)) boot();
+});
+
+// Qué pide la entrada. En la PC: crear el PIN (setup), esperar a que lo creen en la PC (remota) o entrar (login).
+// En la nube, además: autorizar este equipo con un código (equipo), y la clave de registro para la primera vez o
+// para recuperar el acceso (registro). Si falta poner esa clave en Cloudflare, el aviso (sin-registro).
+function entradaDe(st) {
+  if (!st.nube) return st.configurado ? "login" : (st.esta_pc ? "setup" : "remota");
+  if (!st.configurado) return st.registro ? "registro" : "sin-registro";
+  return st.equipo ? "login" : "equipo";
+}
+
+function showGate(st, codigo = "") {
   for (const d of $$("dialog")) if (d.open) d.close();
   limpiarPendientes();
   state.yo = null;
+  gateEstado = st;
+  state.oficina = st.oficina || "";
   $("#app").hidden = true;
   $("#gate").hidden = false;
-  gateMode = st.configurado ? "login" : (st.esta_pc ? "setup" : "remota");
-  $("#gate-setup").hidden = gateMode !== "setup";
-  $("#gate-remota").hidden = gateMode !== "remota";
-  $("#gate-login").hidden = gateMode !== "login";
+  $("#gate-form").classList.remove("cambio");
+  ponerEntrada(entradaDe(st));
+  // Con el código del QR, el equipo se autoriza sin escribir nada
+  if (codigo && gateMode === "equipo") {
+    $("#equipo-codigo").value = `${codigo.slice(0, 4)} ${codigo.slice(4)}`;
+    $("#gate-form").requestSubmit();
+  }
+}
+
+function ponerEntrada(modo) {
+  const st = gateEstado;
+  const recuperar = modo === "registro" && st.configurado;
+  gateMode = modo;
+  $("#gate-setup").hidden = !["setup", "registro"].includes(modo);
+  $("#gate-remota").hidden = !["remota", "sin-registro"].includes(modo);
+  $("#gate-login").hidden = modo !== "login";
+  $("#gate-equipo").hidden = modo !== "equipo";
+  $("#setup-registro-campo").hidden = modo !== "registro";
+  $("#setup-oficina-campo").hidden = recuperar;
+  $("#setup-lead").textContent = modo === "setup"
+    ? "Primera vez en esta PC. Crea tu PIN: entras como administración y después agregas a cada persona de la oficina con su propio PIN."
+    : recuperar
+      ? "Para recuperar el acceso de la administración, escribe la clave de registro, tu nombre como está en el sistema y un PIN nuevo."
+      : "Primera vez. Escribe la clave de registro y crea tu PIN: entras como administración y después agregas a cada persona de la oficina con su propio PIN.";
+  $("#remota-lead").textContent = modo === "remota"
+    ? "Todavía no hay PIN de la administración. Créalo en la computadora de la oficina, donde está instalado el sistema. Después entras desde aquí."
+    : "Falta poner la clave de registro en Cloudflare. La guía de la nube dice cómo. Después toca «Revisar de nuevo».";
   $("#gate-office").textContent = st.configurado ? state.oficina : "";
-  $("#gate-submit").textContent = { setup: "Crear PIN y entrar", remota: "Revisar de nuevo", login: "Entrar" }[gateMode];
+  $("#gate-submit").textContent = {
+    setup: "Crear PIN y entrar",
+    remota: "Revisar de nuevo",
+    "sin-registro": "Revisar de nuevo",
+    login: "Entrar",
+    equipo: "Autorizar este equipo",
+    registro: recuperar ? "Cambiar el PIN y entrar" : "Crear PIN y entrar",
+  }[modo];
+  const alt = $("#gate-alt");
+  alt.textContent = modo === "equipo" ? "Primera vez o recuperar el acceso"
+    : (modo === "login" && st.nube) ? "Recuperar el acceso de la administración"
+    : recuperar ? "Volver" : "";
+  alt.hidden = !alt.textContent;
   $("#gate-error").textContent = "";
   $("#login-pin").value = "";
-  if (gateMode === "login") {
+  if (modo === "login") {
     const personas = st.personas || [];
     let guardada = null;
     try { guardada = Number(localStorage.getItem("envios-persona")); } catch { guardada = null; }
@@ -213,11 +307,18 @@ function showGate(st) {
     $("#people").innerHTML = personas.map((p) => `
       <button type="button" role="radio" data-id="${p.id}" aria-checked="${p.id === gatePersona}">${esc(p.nombre)}</button>`).join("");
   }
-  const first = gateMode === "setup" ? $("#setup-nombre")
-    : gateMode === "remota" ? $("#gate-submit")
-    : (gatePersona ? $("#login-pin") : $("#people button"));
+  const first = modo === "setup" ? $("#setup-nombre")
+    : modo === "registro" ? $("#setup-registro")
+    : modo === "equipo" ? $("#equipo-codigo")
+    : modo === "login" ? (gatePersona ? $("#login-pin") : $("#people button"))
+    : $("#gate-submit");
   setTimeout(() => first && first.focus(), 50);
 }
+
+$("#gate-alt").addEventListener("click", () => {
+  $("#gate-form").classList.add("cambio");
+  ponerEntrada(gateMode === "registro" ? entradaDe(gateEstado) : "registro");
+});
 
 function elegirPersona(id) {
   gatePersona = id;
@@ -247,21 +348,42 @@ $("#gate-form").addEventListener("submit", async (ev) => {
   const err = $("#gate-error");
   const btn = $("#gate-submit");
   err.textContent = "";
-  if (gateMode === "remota") {
+  if (gateMode === "remota" || gateMode === "sin-registro") {
     boot();
     return;
   }
   try {
     btn.disabled = true;
     let r;
-    if (gateMode === "setup") {
+    if (gateMode === "equipo") {
+      const codigo = $("#equipo-codigo").value.replace(/\D/g, "");
+      if (codigo.length !== 8) throw new Error("Escribe el código de 8 números que te dio la administración");
+      const q = await api("POST", "/api/equipo", { codigo });
+      $("#equipo-codigo").value = "";
+      toast(`Listo: este equipo ya puede abrir el sistema${q.nombre ? ` («${q.nombre}»)` : ""}`);
+      boot();
+      return;
+    }
+    if (gateMode === "setup" || gateMode === "registro") {
+      if (gateMode === "registro" && !$("#setup-registro").value.trim()) throw new Error("Escribe la clave de registro");
       const pin = $("#setup-pin").value;
       if (pin.length < 4) throw new Error("El PIN debe tener al menos 4 caracteres");
       if (pin !== $("#setup-pin2").value) throw new Error("Los dos PIN no coinciden");
-      const oficina = $("#setup-oficina").value.trim();
+      const oficina = $("#setup-oficina-campo").hidden ? "" : $("#setup-oficina").value.trim();
       const nombre = $("#setup-nombre").value.trim() || "Administración";
-      r = await api("POST", "/api/configurar", { nombre, pin, oficina });
+      const datos = { nombre, pin, oficina };
+      if (gateMode === "registro") datos.codigo = $("#setup-registro").value;
+      r = await api("POST", "/api/configurar", datos);
       state.oficina = oficina;
+      $("#setup-registro").value = "";
+      if (gateMode === "registro") {
+        // En la nube, el nombre de la oficina y el equipo los dice /api/estado
+        $("#setup-pin").value = "";
+        $("#setup-pin2").value = "";
+        try { localStorage.setItem("envios-persona", String(r.yo.id)); } catch { /* sin almacenamiento */ }
+        boot();
+        return;
+      }
     } else {
       if (!gatePersona) throw new Error("Elige tu nombre");
       const pin = $("#login-pin").value;
@@ -275,7 +397,17 @@ $("#gate-form").addEventListener("submit", async (ev) => {
     enterApp(r.yo);
   } catch (e) {
     err.textContent = e.message;
-    $("#login-pin").select();
+    $(gateMode === "equipo" ? "#equipo-codigo" : "#login-pin").select();
+    // En la nube, si a este equipo le quitaron el permiso, en vez del PIN vuelve a pedir el código
+    if (e.status === 401 && state.modo === "nube" && gateMode === "login") {
+      try {
+        const st = await api("GET", "/api/estado");
+        if (!st.equipo) {
+          showGate(st);
+          $("#gate-error").textContent = e.message;
+        }
+      } catch { /* se queda el aviso */ }
+    }
   } finally {
     btn.disabled = false;
   }
@@ -283,6 +415,7 @@ $("#gate-form").addEventListener("submit", async (ev) => {
 
 async function enterApp(yo) {
   state.yo = yo;
+  $("#update-bar").hidden = true;
   document.body.dataset.rol = yo.rol;
   $("#gate").hidden = true;
   $("#app").hidden = false;
@@ -294,11 +427,15 @@ async function enterApp(yo) {
   renderTabs();
   loadAll(true);
   loadTasa();
-  if (esAdmin()) checkUpdate(false);
+  if (esAdmin()) {
+    // En la nube no hay nada que instalar; sí puede haber datos de la PC a medio traer
+    if (state.modo === "nube") revisarImportacion();
+    else checkUpdate(false);
+  }
   // El menú del ícono junto al reloj abre la app en /#telefono
   if (location.hash === "#telefono") {
     history.replaceState(null, "", "/");
-    openPhone();
+    abrirTelefonos();
   }
 }
 
@@ -371,6 +508,25 @@ function listParams() {
   return p;
 }
 
+// En la nube la lista llega en partes, porque cada pedido tiene que ser corto. Como en la PC, hasta 1000 envíos.
+async function traerEnvios() {
+  if (state.modo !== "nube") return api("GET", `/api/envios?${listParams()}`);
+  const todos = [];
+  let antes = "";
+  while (todos.length < 1000) {
+    const p = listParams();
+    const limite = Math.min(300, 1000 - todos.length);
+    p.set("limite", String(limite));
+    if (antes) p.set("antes", antes);
+    const parte = await api("GET", `/api/envios?${p}`);
+    todos.push(...parte);
+    if (parte.length < limite) break;
+    const u = parte[parte.length - 1];
+    antes = `${u.fecha}_${u.id}`;
+  }
+  return todos;
+}
+
 async function loadAll(fresh = false) {
   if (!state.empresaId) {
     $("#stats").innerHTML = "";
@@ -382,7 +538,7 @@ async function loadAll(fresh = false) {
   try {
     const [resumen, envios] = await Promise.all([
       api("GET", `/api/resumen?empresa=${state.empresaId}`),
-      api("GET", `/api/envios?${listParams()}`),
+      traerEnvios(),
     ]);
     if (seq !== state.seq) return; // llegó una respuesta más nueva
     state.envios = envios;
@@ -544,8 +700,36 @@ $("#f-tipo").addEventListener("click", (ev) => {
 $("#f-estado").addEventListener("change", (ev) => setFiltros({ estado: ev.target.value }));
 $("#f-cobrar").addEventListener("change", (ev) => setFiltros({ por_cobrar: ev.target.checked }));
 
-$("#btn-export").addEventListener("click", () => {
-  window.location.href = `/api/exportar?${listParams()}`;
+$("#btn-export").addEventListener("click", async (ev) => {
+  if (state.modo !== "nube") {
+    window.location.href = `/api/exportar?${listParams()}`;
+    return;
+  }
+  // En la nube el archivo llega en partes de 500 envíos: la cabecera X-Siguiente dice desde dónde sigue
+  const btn = ev.currentTarget;
+  btn.disabled = true;
+  try {
+    const partes = [];
+    let nombre = "envios.csv";
+    let despues = "";
+    do {
+      const p = listParams();
+      p.set("limite", "500");
+      if (despues) p.set("despues", despues);
+      const res = await llamar("GET", `/api/exportar?${p}`);
+      if (!partes.length) {
+        const m = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "");
+        if (m) nombre = m[1];
+      }
+      partes.push(new Uint8Array(await res.arrayBuffer()));
+      despues = res.headers.get("X-Siguiente") || "";
+    } while (despues);
+    descargar(new Blob(partes, { type: "text/csv;charset=utf-8" }), nombre);
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -1126,7 +1310,7 @@ async function subirFoto(envioId, p) {
       body: p.blob,
     });
   } catch {
-    throw new Error("No hay conexión con la PC de la oficina");
+    throw new Error(SIN_CONEXION[state.modo]);
   }
   if (!res.ok) {
     let msg = "La foto no subió";
@@ -1180,7 +1364,7 @@ function renderFotos() {
   box.innerHTML = guardadas + pend;
   box.hidden = !box.innerHTML.trim();
   $("#fotos-hint").textContent = state.editing
-    ? "Desde el teléfono se abre la cámara. Cada foto se guarda en esta PC al tomarla."
+    ? `Desde el teléfono se abre la cámara. Cada foto se guarda ${state.modo === "nube" ? "en la nube" : "en esta PC"} al tomarla.`
     : "Desde el teléfono se abre la cámara. Las fotos se guardan junto con el envío.";
 }
 
@@ -1236,7 +1420,7 @@ $("#fotos").addEventListener("click", (ev) => {
 });
 
 $("#btn-foto-quitar").addEventListener("click", async () => {
-  if (!fotoAbierta || !window.confirm("¿Quitar esta foto del envío? Queda guardada en la PC por si hace falta.")) return;
+  if (!fotoAbierta || !window.confirm(`¿Quitar esta foto del envío? Queda guardada ${state.modo === "nube" ? "en la nube" : "en la PC"} por si hace falta.`)) return;
   try {
     await api("DELETE", `/api/fotos/${fotoAbierta.id}`);
     closeDialog(dlgFoto);
@@ -1552,12 +1736,19 @@ async function openAjustes() {
   $("#aj-error").textContent = "";
   renderUpdate();
   openDialog(dlgAj);
+  let traerListo = null;
+  if (state.modo === "nube") {
+    if (!respaldando) $("#respaldo-estado").textContent = "";
+    traerListo = revisarTraer();
+  }
   try {
     const r = await api("GET", "/api/ajustes");
     $("#aj-dias").value = r.dias_retirar;
   } catch (e) {
     $("#aj-error").textContent = e.message;
   }
+  // Quien abre Ajustes desde el aviso de arriba necesita ver ya la sección de traer los datos
+  await traerListo;
 }
 $("#btn-ajustes").addEventListener("click", openAjustes);
 
@@ -1602,6 +1793,7 @@ function renderPersonas() {
   $("#per-list").innerHTML = personas.map((p) => {
     const yo = p.id === state.yo.id;
     const estado = !p.activo ? "Desactivada"
+      : (p.tiene_pin === 0 || p.tiene_pin === false) ? "Sin PIN: ponle uno para que pueda entrar"
       : (p.ultima ? `Entró por última vez el ${fmtStamp(p.ultima)}` : "Todavía no ha entrado");
     return `<li class="${p.activo ? "" : "per-off"}" data-id="${p.id}">
       <div class="per-main">
@@ -1839,7 +2031,7 @@ $("#btn-upd-buscar").addEventListener("click", async (ev) => {
 
 $("#btn-update-bar").addEventListener("click", async () => {
   await openAjustes();
-  $("#aj-update").scrollIntoView({ block: "nearest" });
+  $(state.modo === "nube" ? "#aj-traer" : "#aj-update").scrollIntoView({ block: "nearest" });
 });
 
 async function waitForVersion(version) {
@@ -1912,7 +2104,302 @@ async function openPhone() {
   }
 }
 
-$("#btn-telefono").addEventListener("click", openPhone);
+$("#btn-telefono").addEventListener("click", () => abrirTelefonos());
+
+// ---------------------------------------------------------------------------
+// En la nube: los teléfonos y computadoras autorizados, el respaldo y traer los datos de la PC
+// ---------------------------------------------------------------------------
+
+function abrirTelefonos() {
+  return state.modo === "nube" ? openEquipos() : openPhone();
+}
+
+const dlgEq = $("#dlg-equipos");
+
+async function openEquipos() {
+  $("#eq-error").textContent = "";
+  $("#eq-codigo").hidden = true;
+  $("#eq-qr").innerHTML = "";
+  $("#eq-nombre").value = "";
+  openDialog(dlgEq);
+  if (esAdmin()) await loadEquipos();
+}
+
+async function loadEquipos() {
+  try {
+    renderEquipos(await api("GET", "/api/equipos"));
+  } catch (e) {
+    $("#eq-error").textContent = e.message;
+  }
+}
+
+function renderEquipos(r) {
+  const codigos = r.codigos.map((k) => `<li class="eq-espera">
+      <div class="per-main"><span>${esc(k.nombre)}</span>
+        <span class="hint">Tiene un código sin usar hasta las ${esc(String(k.vence).slice(11, 16))}</span></div>
+    </li>`);
+  const equipos = r.equipos.map((q) => {
+    const uso = !q.activo ? `Sin permiso desde el ${fmtStamp(q.quitado)}`
+      : (q.ultimo ? `Se usó por última vez el ${fmtStamp(q.ultimo)}` : `Autorizado el ${fmtStamp(q.creado)}`);
+    return `<li class="${q.activo ? "" : "per-off"}">
+      <div class="per-main">
+        <label class="emp-name"><span class="sr">Nombre</span>
+          <input value="${esc(q.nombre)}" maxlength="40" data-eq-nombre="${q.id}"${q.activo ? "" : " disabled"}></label>
+        <span class="hint">${q.este ? "Es este equipo. " : ""}${esc(uso)}${q.por ? `. Lo autorizó ${esc(q.por)}` : ""}</span>
+      </div>
+      ${q.activo && !q.este ? `<button class="btn btn-sm" type="button" data-eq-quitar="${q.id}">Quitar el permiso</button>` : ""}
+    </li>`;
+  });
+  $("#eq-list").innerHTML = codigos.concat(equipos).join("");
+}
+
+$("#eq-add").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const btn = $("button[type=submit]", ev.currentTarget);
+  $("#eq-error").textContent = "";
+  const nombre = $("#eq-nombre").value.trim();
+  if (!nombre) {
+    $("#eq-error").textContent = "Ponle un nombre para reconocerlo, por ejemplo «Teléfono de Ana»";
+    $("#eq-nombre").focus();
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const r = await api("POST", "/api/equipos", { nombre });
+    // El QR lleva la dirección del sistema con el código: al abrirla, el equipo queda autorizado
+    $("#eq-qr").innerHTML = QR.svg(`${location.origin}/#equipo=${r.codigo}`, { etiqueta: `Código QR para autorizar «${r.nombre}»` });
+    $("#eq-num").textContent = `${r.codigo.slice(0, 4)} ${r.codigo.slice(4)}`;
+    $("#eq-vence").textContent = `Para «${r.nombre}». Sirve una sola vez y vence a las ${r.vence.slice(11, 16)}, en ${r.minutos} minutos.`;
+    $("#eq-dir").textContent = location.host;
+    $("#eq-codigo").hidden = false;
+    $("#eq-nombre").value = "";
+    await loadEquipos();
+  } catch (e) {
+    $("#eq-error").textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+$("#eq-list").addEventListener("change", async (ev) => {
+  const id = ev.target.dataset.eqNombre;
+  if (!id) return;
+  $("#eq-error").textContent = "";
+  try {
+    await api("PUT", `/api/equipos/${id}`, { nombre: ev.target.value.trim() });
+    toast("Nombre cambiado");
+  } catch (e) {
+    $("#eq-error").textContent = e.message;
+  }
+  await loadEquipos();
+});
+
+$("#eq-list").addEventListener("click", async (ev) => {
+  const b = ev.target.closest("[data-eq-quitar]");
+  if (!b) return;
+  const id = b.dataset.eqQuitar;
+  const nombre = $(`[data-eq-nombre="${id}"]`).value;
+  if (!window.confirm(`¿Quitarle el permiso a «${nombre}»? Ya no podrá abrir el sistema hasta que lo autorices otra vez con un código nuevo.`)) return;
+  $("#eq-error").textContent = "";
+  try {
+    await api("DELETE", `/api/equipos/${id}`);
+    toast(`«${nombre}» ya no puede abrir el sistema`);
+  } catch (e) {
+    $("#eq-error").textContent = e.message;
+  }
+  await loadEquipos();
+});
+
+$("#btn-equipos").addEventListener("click", openEquipos);
+
+// ---- Lo largo (el respaldo y traer los datos) muestra cómo va: una barra y «Envíos: 120 de 300»
+
+const PASOS = {
+  empresas: "Empresas", personas: "Personas", ajustes: "Ajustes", envios: "Envíos",
+  cobros: "Cobros", tasas: "Tasas", fotos: "Fotos", bitacora: "Bitácora",
+};
+
+function mostrarAvance(caja, a) {
+  caja.hidden = false;
+  const barra = $("progress", caja);
+  barra.max = Math.max(1, a.total);
+  barra.value = Math.min(a.hechos, a.total);
+  $("span", caja).textContent = `${PASOS[a.paso] || a.paso}: ${a.hechos} de ${a.total}`;
+}
+
+function selloArchivo() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+}
+
+// ---- El respaldo de la nube: la página pide cada tabla por partes y cada foto, y arma el zip aquí
+
+let respaldando = false;
+
+$("#btn-respaldo-nube").addEventListener("click", async (ev) => {
+  if (respaldando) return;
+  const btn = ev.currentTarget;
+  const caja = $("#respaldo-avance");
+  respaldando = true;
+  btn.disabled = true;
+  $("#aj-error").textContent = "";
+  $("#respaldo-estado").textContent = "Preparando el respaldo. Puedes seguir trabajando; al terminar se descarga solo.";
+  try {
+    const { zip, faltan } = await Traer.respaldar(pedir, Respaldo.armarZip, (a) => mostrarAvance(caja, a));
+    descargar(new Blob([zip], { type: "application/zip" }), `respaldo-envios-nube-${selloArchivo()}.zip`);
+    $("#respaldo-estado").textContent = faltan
+      ? `Listo. ${faltan === 1 ? "Una foto ya no estaba" : `${faltan} fotos ya no estaban`} en la nube y no van en el archivo.`
+      : "Listo. Guarda el archivo en un pendrive o en Drive.";
+  } catch (e) {
+    $("#respaldo-estado").textContent = "";
+    $("#aj-error").textContent = e.message;
+  } finally {
+    respaldando = false;
+    caja.hidden = true;
+    btn.disabled = false;
+  }
+});
+
+// ---- Traer los datos de la PC (o de un respaldo de la nube) a una nube que todavía no tiene envíos
+
+const traer = { datos: null, huella: "", cuenta: null, estado: null, ocupado: false };
+
+async function revisarImportacion() {
+  try {
+    const r = await api("GET", "/api/importar");
+    const enCurso = Boolean(r.estado && !r.estado.terminado);
+    $("#update-bar").hidden = !enCurso;
+    if (enCurso) {
+      $("#update-bar-text").textContent = "Los datos de la PC quedaron a medio traer. Mientras tanto no se pueden registrar envíos.";
+      $("#btn-update-bar").textContent = "Seguir";
+    }
+  } catch { /* se ve en Ajustes */ }
+}
+
+async function revisarTraer() {
+  if (traer.ocupado) return;
+  let r;
+  try {
+    r = await api("GET", "/api/importar");
+  } catch {
+    $("#aj-traer").hidden = true;
+    return;
+  }
+  const st = r.estado;
+  const enCurso = Boolean(st && !st.terminado);
+  traer.estado = st;
+  $("#aj-traer").hidden = !(r.puede || (st && st.terminado));
+  $("#traer-ayuda").hidden = !r.puede;
+  $("#traer-acciones").hidden = !r.puede;
+  $("#btn-traer-deshacer").hidden = !enCurso;
+  $("#btn-traer").hidden = !(r.puede && traer.datos);
+  let txt = "";
+  if (st && st.terminado) {
+    const t = st.traidos || {};
+    txt = `Ya se trajeron los datos de la PC el ${fmtStamp(st.fin)}: ${t.envios} envíos y ${t.fotos} fotos.`;
+  } else if (enCurso) {
+    txt = `Los datos de la PC quedaron a medio traer (empezó ${st.por || "la administración"} el ${fmtStamp(st.inicio)}). Mientras tanto no se pueden registrar envíos. Elige el mismo respaldo para seguir donde quedó, o deshaz lo traído.`;
+  }
+  if (r.puede && traer.datos) txt = traer.resumen;
+  $("#traer-estado").textContent = txt;
+}
+
+// Lo que cambia al traer o deshacer: las empresas, la lista, la tasa y el nombre de la oficina
+async function recargarTodo() {
+  await loadEmpresas();
+  if (!state.empresas.some((e) => e.id === state.empresaId)) state.empresaId = (state.empresas[0] || {}).id || null;
+  renderTabs();
+  loadAll(true);
+  loadTasa();
+  try {
+    const aj = await api("GET", "/api/ajustes");
+    state.oficina = aj.oficina;
+    $("#office-name").textContent = aj.oficina;
+    $("#aj-oficina-nombre").value = aj.oficina;
+    $("#aj-dias").value = aj.dias_retirar;
+  } catch { /* se ve al abrir Ajustes */ }
+}
+
+$("#traer-archivo").addEventListener("change", async (ev) => {
+  const input = ev.target;
+  const archivo = input.files && input.files[0];
+  if (!archivo) return;
+  $("#aj-error").textContent = "";
+  traer.datos = null;
+  $("#btn-traer").hidden = true;
+  $("#traer-estado").textContent = "Leyendo el respaldo…";
+  try {
+    const bytes = new Uint8Array(await archivo.arrayBuffer());
+    const datos = await Respaldo.leer(bytes);
+    const n = Traer.revisar(datos);
+    traer.huella = await Traer.huellaDe(bytes);
+    traer.datos = datos;
+    traer.cuenta = n;
+    traer.resumen = `«${archivo.name}» trae ${n.envios} ${n.envios === 1 ? "envío" : "envíos"} y ${n.fotos} ${n.fotos === 1 ? "foto" : "fotos"}.`;
+    $("#traer-estado").textContent = traer.resumen;
+    $("#btn-traer").hidden = false;
+    $("#btn-traer").focus();
+  } catch (e) {
+    $("#traer-estado").textContent = "";
+    $("#aj-error").textContent = e.message;
+  } finally {
+    input.value = "";
+  }
+});
+
+$("#btn-traer").addEventListener("click", async (ev) => {
+  if (!traer.datos || traer.ocupado) return;
+  const n = traer.cuenta;
+  if (!window.confirm(`¿Traer a la nube ${n.envios} envíos y ${n.fotos} fotos? Mientras se traen no se pueden registrar envíos.`)) return;
+  const btn = ev.currentTarget;
+  const caja = $("#traer-avance");
+  traer.ocupado = true;
+  btn.disabled = true;
+  $("#traer-acciones").hidden = true;
+  $("#aj-error").textContent = "";
+  $("#traer-estado").textContent = "Trayendo los datos. Deja esta ventana abierta hasta que termine.";
+  let listo = false;
+  try {
+    const fin = await Traer.subir(traer.datos, traer.huella, pedir, (a) => mostrarAvance(caja, a));
+    const t = (fin.estado && fin.estado.traidos) || {};
+    listo = true;
+    traer.datos = null;
+    $("#update-bar").hidden = true;
+    $("#traer-ayuda").hidden = true;
+    $("#btn-traer-deshacer").hidden = true;
+    $("#traer-estado").textContent = `Listo: llegaron ${t.envios} envíos y ${t.fotos} fotos${fin.sinFoto ? ` (${fin.sinFoto} no venían en el respaldo)` : ""}. Ahora ponle un PIN nuevo a cada persona en «Personas y PIN».`;
+    await recargarTodo();
+  } catch (e) {
+    $("#aj-error").textContent = `${e.message.replace(/[.\s]+$/, "")}. Si se cortó, toca «Traer los datos» otra vez: sigue donde quedó.`;
+  } finally {
+    traer.ocupado = false;
+    caja.hidden = true;
+    btn.disabled = false;
+    if (!listo) revisarTraer();
+  }
+});
+
+$("#btn-traer-deshacer").addEventListener("click", async (ev) => {
+  const st = traer.estado;
+  if (!st || traer.ocupado) return;
+  if (!window.confirm("¿Deshacer lo que se trajo de la PC? Se quitan de la nube todos los envíos, cobros y fotos que llegaron. El respaldo de la PC no cambia.")) return;
+  const btn = ev.currentTarget;
+  btn.disabled = true;
+  $("#aj-error").textContent = "";
+  try {
+    await api("POST", "/api/importar/deshacer", { huella: st.huella });
+    traer.datos = null;
+    $("#update-bar").hidden = true;
+    toast("Se deshizo lo que se trajo de la PC");
+    await recargarTodo();
+  } catch (e) {
+    $("#aj-error").textContent = e.message;
+  } finally {
+    btn.disabled = false;
+    revisarTraer();
+  }
+});
 
 // ---------------------------------------------------------------------------
 // Ayuda, menú del teléfono y atajos
@@ -1938,7 +2425,7 @@ const dlgMenu = $("#dlg-menu");
 const IR = {
   cierre: openCierre,
   tasa: openTasa,
-  telefono: openPhone,
+  telefono: abrirTelefonos,
   empresas: () => openEmpresas(false),
   personas: openPersonas,
   bitacora: openBitacora,

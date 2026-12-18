@@ -28,26 +28,31 @@
     <p>Del personal guarda el nombre de cada persona que usa el sistema y una bitácora de quién registró, cambió, cobró o avisó cada envío, y cuándo. Guarda además la tasa del dólar de cada día.</p>
 
     <h2>Dónde quedan</h2>
-    <p>Todo se guarda en la carpeta <code>datos</code>, en la computadora de la oficina donde está instalado el sistema: los registros en un archivo y las fotos en <code>datos/fotos</code>. Nada de eso se envía a internet ni a ninguna empresa de envíos, salvo lo que el personal decida mandar por WhatsApp o pegar en la página de Zoom. Los teléfonos que lo abren por el wifi de la oficina muestran los datos y le envían las fotos a esa computadora; el sistema no guarda copias en ellos.</p>
+    <p>El sistema tiene dos versiones y cada oficina usa una: en una computadora de la oficina o en la nube.</p>
+    <p><strong>En la computadora de la oficina.</strong> Todo se guarda en la carpeta <code>datos</code>, en la computadora de la oficina donde está instalado el sistema: los registros en un archivo y las fotos en <code>datos/fotos</code>. Nada de eso se envía a internet ni a ninguna empresa de envíos, salvo lo que el personal decida mandar por WhatsApp o pegar en la página de Zoom. Los teléfonos que lo abren por el wifi de la oficina muestran los datos y le envían las fotos a esa computadora; el sistema no guarda copias en ellos.</p>
     <p>Cada día se hace una copia de seguridad de los registros en <code>datos/respaldos</code>. Se guardan las últimas 30. La administración puede además descargar un respaldo con los registros y las fotos.</p>
+    <p><strong>En la nube.</strong> Los registros se guardan en una base de datos de Cloudflare y las fotos en su almacenamiento de archivos. Cloudflare presta ese servicio a la oficina y trata los datos según sus propias reglas de privacidad. Los teléfonos y computadoras muestran los datos y envían las fotos; el sistema no guarda copias en ellos. No hay copias diarias automáticas: la administración descarga el respaldo con los registros y las fotos.</p>
 
     <h2>Qué sale a internet</h2>
     <p>La tasa del dólar: la computadora de la oficina lee la página pública del Banco Central de Venezuela al abrir el sistema, cada tres horas y cuando alguien la pide con el botón. Esa consulta no lleva ningún dato de envíos, de clientes ni del personal.</p>
     <p>Las actualizaciones: para saber si hay una versión nueva, la computadora consulta la página pública del sistema en GitHub. En esa consulta solo viaja el número de versión instalada. GitHub y el Banco Central, como cualquier sitio web, ven la dirección de internet de la oficina.</p>
     <p>Los avisos por WhatsApp: el botón abre WhatsApp en ese teléfono o computadora con un mensaje ya escrito para el cliente: su nombre, la oficina, la empresa, la guía, cómo va el paquete y, según el caso, el destino, quién se lo envía y el saldo por cobrar. El mensaje solo sale si la persona de la oficina lo envía, y desde ahí lo maneja WhatsApp con sus propias reglas. El sistema solo anota a quién se avisó y cuándo, no el mensaje.</p>
     <p>El rastreo en Zoom: el botón copia la guía y abre la página pública de rastreo de Zoom. La guía solo llega a Zoom si la persona la pega allí.</p>
+    <p>En la versión en la nube todo viaja por internet, cifrado (HTTPS), entre cada equipo y Cloudflare. La tasa del dólar la busca Cloudflare cada tres horas, con la misma consulta sin datos, y no se consulta GitHub. Cloudflare ve la dirección de internet de cada equipo; el sistema la usa solo para frenar a quien pruebe códigos o claves, y la borra en pocas horas.</p>
 
     <h2>Quién puede verlos</h2>
     <p>Solo las personas de la oficina que la administración agregó, cada una con su nombre y su propio PIN. Los PIN se guardan cifrados y, tras varios intentos fallidos, el sistema bloquea ese equipo y ese nombre durante unos minutos. Los envíos, las fotos y el cierre del día los ve todo el personal; la bitácora y los respaldos, solo la administración.</p>
+    <p>En la nube, además, solo desde un teléfono o computadora que la administración autorizó con un código. La administración ve la lista de esos equipos y puede quitarle el permiso a cualquiera.</p>
+    <p>El sistema usa cookies propias y ninguna de publicidad ni de seguimiento: una para la sesión de cada persona y, en la nube, otra para reconocer al equipo autorizado. El navegador recuerda además el tema claro u oscuro, el último nombre elegido en la entrada y la última empresa elegida.</p>
 
     <h2>Para qué se usan</h2>
     <p>Solo para llevar el control de los envíos que salen y llegan a la oficina, entregar cada paquete a la persona correcta y saber qué falta por cobrar.</p>
 
     <h2>Corregir o borrar datos</h2>
-    <p>Un cliente puede pedir en la oficina que se corrijan sus datos. Un envío eliminado deja de verse en la lista, pero sigue en el archivo y en los respaldos hasta que el responsable de la oficina los limpie. Lo mismo con una foto quitada: deja de verse en el envío, pero el archivo sigue en <code>datos/fotos</code>.</p>
+    <p>Un cliente puede pedir en la oficina que se corrijan sus datos. Un envío eliminado deja de verse en la lista, pero sigue en el archivo y en los respaldos hasta que el responsable de la oficina los limpie. Lo mismo con una foto quitada: deja de verse en el envío, pero el archivo sigue en <code>datos/fotos</code>. En la nube pasa igual: lo eliminado y las fotos quitadas siguen guardados en Cloudflare y en los respaldos.</p>
 
     <h2>Responsable</h2>
-    <p>La oficina que usa el sistema es la responsable de cuidar la computadora, los PIN y los respaldos, y de atender las consultas de sus clientes sobre sus datos.</p>
+    <p>La oficina que usa el sistema es la responsable de cuidar la computadora o la cuenta de Cloudflare, los PIN, los equipos autorizados y los respaldos, y de atender las consultas de sus clientes sobre sus datos.</p>
   </main>
 </body>
 </html>

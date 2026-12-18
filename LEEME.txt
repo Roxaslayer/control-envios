@@ -243,7 +243,9 @@ PREGUNTAS
   Pasa si abriste la versión nueva desde otra carpeta. Marca "Redes
   privadas" y acepta, igual que la primera vez.
 - ¿Se puede usar desde fuera de la oficina?
-  Todavía no. Más adelante se puede conectar a internet de forma segura.
+  Con la versión en la nube (Cloudflare), sí: se abre desde cualquier
+  lugar con internet. Pídela a quien maneja el sistema. Los datos de esta
+  PC se pasan con Ajustes > Descargar respaldo.
 - Otras opciones (para quien instale):
     --puerto 8766      usar otro puerto si el 8765 está ocupado
     --solo-esta-pc     no dejar entrar teléfonos
