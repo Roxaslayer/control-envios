@@ -1,0 +1,49 @@
+CONTROL DE ENVÍOS 2.0 · NEXT CARGO
+==================================
+
+Desde la versión 2.0, Control de envíos es el sistema de Next Cargo, el mismo de
+https://app.nextcargove.com, funcionando en esta PC de la oficina. Si se va el
+internet se sigue trabajando aquí; cuando vuelve, todo se pone al día solo.
+
+
+LA PRIMERA VEZ
+--------------
+1. Abra «Control de envíos» con el acceso directo del escritorio.
+2. La ventana pide la llave de esta PC. Se la da la administración: en el
+   sistema, Configuración, «Copias de la oficina», «Conectar una copia».
+   Pegue la llave y elija «Conectar».
+3. Entre con su usuario y contraseña del sistema. Cada persona tiene la suya;
+   la crea la administración. Los PIN de la versión anterior ya no se usan.
+
+Lo que había en Control de envíos (los envíos, la caja, las tasas, el historial
+y las fotos) pasa solo al sistema apenas haya internet, una sola vez. Arriba se
+ve cómo va. Los archivos de antes quedan en la carpeta datos, sin tocar.
+
+Windows puede preguntar si deja que «Node.js» use la red: elija «Permitir».
+Sin eso, los teléfonos no se conectan (en esta PC sí funciona).
+
+
+LOS TELÉFONOS
+-------------
+Clic derecho en el ícono junto al reloj, «Conectar un teléfono»: dice la
+dirección que se escribe en Chrome, con el teléfono en el wifi de la oficina.
+
+
+EL ÍCONO JUNTO AL RELOJ
+-----------------------
+Cerrar la ventana no apaga el sistema. Con clic derecho en el ícono:
+  Abrir Control de envíos
+  Conectar un teléfono
+  Abrir carpeta de datos
+  Buscar actualización
+  Abrir al encender la PC
+  Crear acceso directo en el escritorio
+  Salir (los teléfonos dejan de funcionar)
+
+
+SI ALGO FALLA
+-------------
+Los detalles quedan en la carpeta datos: registro.log (el programa) y
+sistema.log (el sistema). La llave de esta PC está en datos\sistema\copia.json:
+no la comparta. Para volver a la versión 1.4, instale la 1.4 en otra carpeta:
+sus datos siguen en esta carpeta datos.

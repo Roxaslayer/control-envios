@@ -38,3 +38,13 @@ La versión más reciente está en [Releases](https://github.com/Roxaslayer/cont
 Las oficinas ven el aviso de versión nueva dentro del sistema. Solo se instala desde la PC principal y solo si el número de versión es mayor que el instalado.
 
 La nube se publica aparte, con `wrangler`: ver [NUBE.md](NUBE.md).
+
+## La 2.0: el sistema de Next Cargo
+
+Desde la 2.0, Control de envíos es la copia de la oficina del sistema de Next Cargo (repositorio NextCargo-Aduana, `nube/copia.js`), que trabaja sin internet y se pone al día con https://app.nextcargove.com. La 1.4 la instala con su propio «Actualizar»; lo que tenía (`datos/envios.db` y `datos/fotos`) pasa solo al sistema una vez, cuando se conecta la PC con su llave. La carpeta `v2/` tiene su programa de Windows (`escritorio.py`: abre `node.exe` con la copia, lo vigila y lo cierra al salir) y su `LEEME.txt`.
+
+```
+py -3.14 armar_carpeta.py --v2 <carpeta de Python 3.14> <destino>\ControlEnvios --sistema <repo NextCargo-Aduana> --node "C:\Program Files\nodejs\node.exe"
+```
+
+Antes de publicar una 2.x, la nube tiene que tener la misma versión del sistema (las rutas `/api/copia/traer/…`).
